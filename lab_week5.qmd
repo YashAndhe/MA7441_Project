@@ -1,0 +1,119 @@
+---
+title: "Week 5 Lab - Bias, Fairness, Ethics & Reproducibility"
+author: "Yash Andhe"
+date: 2026-02-28
+format:
+  html:
+    toc: true
+    number-sections: true
+---
+
+Part A – Load Dataset
+
+```{r}
+
+library(readr)
+library(dplyr)
+
+data <- read_csv("data/processed/student_registrations_clean.csv")
+
+glimpse(data)
+
+```
+Part B - Imbalance vs Bias
+
+```{r}
+tbl <- table(data$gender)
+
+barplot(tbl,
+        main = "Group Distribution (Gender)",
+        ylab = "Count",
+        col = "lightblue",
+        border = "white")
+
+round(prop.table(tbl), 2)
+```
+Reflection : The data only represents students included in this file, but it doesn’t represent the entire population of students. So, the conclusion is only valid for this dataset. Although the number of males and females is different, it doesn’t mean that the model is biased.
+
+
+Part C - Random Split with Fixed Seed
+
+```{r}
+
+set.seed(7)
+
+data_cat <- data |>
+  mutate(group = sample(c("A", "B"), n(), replace = TRUE))
+
+data_cat |>
+  group_by(group) |>
+  summarise(avg_grade = mean(grade, na.rm = TRUE))
+
+```
+Reflection : The average grades are slightly different due to random variation. So, everyone will get the same output if they use the same seed.
+
+Part D - Random Sample Model
+
+```{r}
+set.seed(42)
+
+sample_data <- sample_n(data, 30)
+
+model <- lm(grade ~ study_hours, data = sample_data)
+
+summary(model)$coefficients
+
+```
+Interpretation : The model indicates that there is a positive relationship between studying hours and grades. It means that if students study more, they will get higher grades. It’s significant because the probability value is low.
+
+Save Reproducibility Log
+
+```{r}
+sink("session-info.txt")
+
+cat("=== Reproducibility Log ===\n")
+cat("Random seed used: 42\n")
+cat("Date:", Sys.Date(), "\n\n")
+
+sessionInfo()
+
+sink()
+
+file.exists("session-info.txt")
+
+```
+
+Part E1 - Correlation Test
+
+```{r}
+
+cor.test(data$study_hours, data$grade)
+
+```
+Interpretation : There is a strong positive correlation between studying hours and grades. It’s significant, but correlation doesn’t mean causation.
+
+
+Part E2 - Gender t-test
+
+```{r}
+t.test(grade ~ gender, data = data)
+```
+
+Interpretation : There is no significant difference in average grades between males and females.
+
+Part F - Effect of Changing Random Seed
+
+```{r}
+
+set.seed(10)
+m1 <- lm(grade ~ study_hours, data = sample_n(data, 30))
+
+set.seed(99)
+m2 <- lm(grade ~ study_hours, data = sample_n(data, 30))
+
+summary(m1)$coefficients
+summary(m2)$coefficients
+
+```
+Reflection : It’s clear that if you change the random seed value slightly, the coefficients will change slightly. It’s important to set the seed value for reproducibility.
+
